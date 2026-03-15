@@ -35,6 +35,9 @@ import SideAds from './components/SideAds';
 import TrophyEarnedModal from './components/TrophyEarnedModal';
 import AdSenseBlock from './components/AdSenseBlock';
 
+// SEO Components
+import SeoContentWrapper from './components/seo/SeoContentWrapper';
+
 const VIEW_TO_PATH: Record<string, string> = {
   'Home': '/',
   'Practice': '/practice',
@@ -67,13 +70,17 @@ const PATH_TO_VIEW: Record<string, string> = Object.entries(VIEW_TO_PATH).reduce
   return acc;
 }, {} as Record<string, string>);
 
+const getViewFromPath = (path: string): string => {
+  return PATH_TO_VIEW[path] || 'Home';
+};
+
 // Redundant interfaces removed (now in src/types.ts)
 
 const STORAGE_KEY_STATS = 'ezhuthidu_user_stats';
 const STORAGE_KEY_SETTINGS = 'ezhuthidu_settings';
 
 const AppInner: React.FC = () => {
-  const [currentView, setCurrentView] = useState(() => PATH_TO_VIEW[window.location.pathname] || 'Home');
+  const [currentView, setCurrentView] = useState(() => getViewFromPath(window.location.pathname));
   const [isLoggedIn, setIsLoggedIn] = useState(() => !!localStorage.getItem('token'));
   const [activeKeys, setActiveKeys] = useState<Set<string>>(new Set());
   const [isTournamentActive, setIsTournamentActive] = useState(false);
@@ -156,7 +163,7 @@ const AppInner: React.FC = () => {
   // Dynamic Per-Page SEO on navigation
   useEffect(() => {
     if (globalSettings) {
-      const path = VIEW_TO_PATH[currentView] || '/';
+      const path = window.location.pathname;
       const pagesSeo = (globalSettings as any).pagesSeo || [];
       applyPageSeo(path, pagesSeo, globalSettings.seo);
     }
@@ -273,7 +280,7 @@ const AppInner: React.FC = () => {
     const handlePopState = (e: PopStateEvent) => {
       const state = e.state;
       const path = window.location.pathname;
-      const view = state?.view || PATH_TO_VIEW[path] || 'Home';
+      const view = state?.view || getViewFromPath(path);
       setCurrentView(view);
 
       // Handle tournament active state on back/forward
@@ -288,7 +295,7 @@ const AppInner: React.FC = () => {
 
     // Initial load logic
     const path = window.location.pathname;
-    const initialView = PATH_TO_VIEW[path] || 'Home';
+    const initialView = getViewFromPath(path);
     const token = localStorage.getItem('token');
 
     // Enforce authentication for restricted views on initial load
@@ -898,6 +905,9 @@ const AppInner: React.FC = () => {
                 <button onClick={() => handleNavigate('Home')} className="mt-6 text-primary font-bold hover:underline">Return to Home</button>
               </div>
             )}
+
+            {/* Dynamic SEO Content Injection */}
+            <SeoContentWrapper currentView={currentView} onNavigate={handleNavigate} />
           </div>
 
           {currentView !== 'Login' && currentView !== 'Signup' && (

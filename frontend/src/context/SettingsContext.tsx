@@ -11,6 +11,17 @@ interface SettingsContextType {
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
 
+const injectJsonLd = (id: string, schema: object) => {
+    let script = document.getElementById(id) as HTMLScriptElement;
+    if (!script) {
+        script = document.createElement('script');
+        script.id = id;
+        script.type = 'application/ld+json';
+        document.head.appendChild(script);
+    }
+    script.innerHTML = JSON.stringify(schema);
+};
+
 const applySeoSettings = (seo: any) => {
     if (!seo) return;
 
@@ -78,6 +89,21 @@ const applySeoSettings = (seo: any) => {
     if (seo.twitterHandle) {
         updateMeta('twitter:site', seo.twitterHandle);
     }
+
+    // JSON-LD WebApplication
+    injectJsonLd('schema-web-app', {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": seo.metaTitle || "Ezhuthidu",
+        "description": seo.metaDescription,
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Web",
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+        }
+    });
 };
 
 const getFullUrl = (path?: string | null) => {
@@ -107,19 +133,34 @@ export const updatePageTitle = (pageTitle: string, siteName?: string) => {
 // Apply SEO for a specific page path (called on navigation)
 export const applyPageSeo = (path: string, pagesSeo: Array<{ path: string; title: string; description: string; keywords: string }>, globalSeo?: any) => {
     const pageSeo = pagesSeo?.find(p => p.path === path);
+    const updateMeta = (name: string, content: string, attr: 'name' | 'property' = 'name') => {
+        if (!content) return;
+        let el = document.querySelector(`meta[${attr}="${name}"]`);
+        if (!el) { el = document.createElement('meta'); el.setAttribute(attr, name); document.head.appendChild(el); }
+        el.setAttribute('content', content);
+    };
+
     if (pageSeo && (pageSeo.title || pageSeo.description)) {
         if (pageSeo.title) document.title = pageSeo.title;
-        const updateMeta = (name: string, content: string, attr: 'name' | 'property' = 'name') => {
-            if (!content) return;
-            let el = document.querySelector(`meta[${attr}="${name}"]`);
-            if (!el) { el = document.createElement('meta'); el.setAttribute(attr, name); document.head.appendChild(el); }
-            el.setAttribute('content', content);
-        };
         if (pageSeo.description) updateMeta('description', pageSeo.description);
         if (pageSeo.keywords) updateMeta('keywords', pageSeo.keywords);
-    } else if (globalSeo) {
-        // Fall back to global SEO
-        applySeoSettings(globalSeo);
+    } else {
+        // Fallback for core routes with optimized keywords
+        if (path === '/') {
+            document.title = "Tamil Typing Tool Online – Free Tamil Keyboard & Typing Practice | Ezhuthidu";
+            updateMeta('description', "Ezhuthidu is the best free online Tamil typing tool. Practice Tamil typing with our virtual keyboard and improve your speed and accuracy.");
+            updateMeta('keywords', "Tamil typing, Tamil keyboard, online Tamil typing, Tamil practice");
+        } else if (path === '/practice') {
+            document.title = "Tamil Typing Practice – Improve Speed with Free Typing Exercises | Ezhuthidu";
+            updateMeta('description', "Master Tamil typing with our structured practice tool. Exercises for all levels to boost your words per minute.");
+            updateMeta('keywords', "Tamil typing practice, typing exercises, learn Tamil typing");
+        } else if (path === '/test') {
+            document.title = "Tamil Typing Speed Test – Measure Your Tamil Typing Speed Online | Ezhuthidu";
+            updateMeta('description', "Test your Tamil typing speed and accuracy in 1 minute. Get a certificate and see your rank on the leaderboard.");
+            updateMeta('keywords', "Tamil typing speed test, typing test Tamil, WPM test");
+        } else if (globalSeo) {
+            applySeoSettings(globalSeo);
+        }
     }
 };
 

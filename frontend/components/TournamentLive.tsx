@@ -161,16 +161,8 @@ const TournamentLive: React.FC<TournamentLiveProps> = ({ onComplete, displayName
 
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.hidden && isStarted && !isFinished) {
-        setViolations(prev => {
-          const next = prev + 1;
-          if (next >= 2) {
-            handleFinish('Auto');
-          } else {
-            alert("Security Alert: Tournament focus lost. One more violation will result in automatic submission.");
-          }
-          return next;
-        });
+      if ((document.hidden || !document.hasFocus()) && isStarted && !isFinished) {
+        handleFinish('Auto');
       }
     };
 
@@ -182,10 +174,12 @@ const TournamentLive: React.FC<TournamentLiveProps> = ({ onComplete, displayName
     };
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("blur", handleVisibilityChange);
     window.addEventListener("beforeunload", handleBeforeUnload);
 
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("blur", handleVisibilityChange);
       window.removeEventListener("beforeunload", handleBeforeUnload);
     };
   }, [isStarted, isFinished]);
@@ -459,7 +453,7 @@ const TournamentLive: React.FC<TournamentLiveProps> = ({ onComplete, displayName
 
       <div className="fixed bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 xs:px-2 px-4 xs:py-1 py-1.5 rounded-full bg-red-600/10 border border-red-600/20 xs:text-[8px] text-[9px] font-black uppercase tracking-widest text-red-600">
         <span className="material-symbols-outlined text-xs">shield_lock</span>
-        Secure Protocol Active • Violations: {violations}/2
+        Secure Protocol Active • Zero Tolerance Policy
       </div>
     </div>
   );
